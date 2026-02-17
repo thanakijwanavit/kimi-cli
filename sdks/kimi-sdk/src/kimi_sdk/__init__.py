@@ -7,6 +7,7 @@ Key features:
   with optional `TokenUsage`.
 - `step` layers tool dispatch over `generate`, returning `StepResult` and tool outputs.
 - Message structures, content parts, and tool abstractions live in this module.
+- Streaming support with `on_message_part` and `on_tool_result` callbacks.
 
 Example (minimal agent loop):
 
@@ -66,6 +67,45 @@ async def agent_loop() -> None:
 
 asyncio.run(agent_loop())
 ```
+
+Example (streaming with callbacks):
+
+```python
+import asyncio
+from kimi_sdk import Kimi, Message, StreamedMessagePart, generate, Callback
+
+
+async def main() -> None:
+    kimi = Kimi(
+        base_url="https://api.moonshot.ai/v1",
+        api_key="your_kimi_api_key_here",
+        model="kimi-k2-turbo-preview",
+    )
+
+    history = [Message(role="user", content="Tell me a story")]
+
+    # Sync callback
+    def on_part(part: StreamedMessagePart) -> None:
+        print(part, end="", flush=True)
+
+    # Or async callback
+    async def on_part_async(part: StreamedMessagePart) -> None:
+        print(part, end="", flush=True)
+
+    result = await generate(
+        chat_provider=kimi,
+        system_prompt="You are a helpful assistant.",
+        tools=[],
+        history=history,
+        on_message_part=on_part,
+    )
+
+    print(result.message)
+    print(result.usage)
+
+
+asyncio.run(main())
+```
 """
 
 from __future__ import annotations
@@ -109,6 +149,7 @@ from kosong.tooling import (
     UnknownDisplayBlock,
 )
 from kosong.tooling.simple import SimpleToolset
+from kosong.utils.aio import Callback, callback
 
 __all__ = [
     # providers
@@ -155,4 +196,7 @@ __all__ = [
     "GenerateResult",
     "StepResult",
     "TokenUsage",
+    # async utilities for streaming callbacks
+    "Callback",
+    "callback",
 ]

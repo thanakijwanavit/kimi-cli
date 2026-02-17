@@ -86,6 +86,44 @@ async def main() -> None:
 asyncio.run(main())
 ```
 
+### Streaming with async callbacks
+
+Both sync and async callbacks are supported for streaming:
+
+```python
+import asyncio
+
+from kimi_sdk import Kimi, Message, StreamedMessagePart, generate, Callback
+
+
+async def main() -> None:
+    kimi = Kimi(
+        base_url="https://api.moonshot.ai/v1",
+        api_key="your_kimi_api_key_here",
+        model="kimi-k2-turbo-preview",
+    )
+
+    history = [Message(role="user", content="Tell me a story")]
+
+    # Async callback example
+    async def on_part(part: StreamedMessagePart) -> None:
+        print(part, end="", flush=True)
+
+    result = await generate(
+        chat_provider=kimi,
+        system_prompt="You are a helpful assistant.",
+        tools=[],
+        history=history,
+        on_message_part=on_part,
+    )
+
+    print("\nFinal message:", result.message.extract_text())
+    print("Usage:", result.usage)
+
+
+asyncio.run(main())
+```
+
 ### Upload video
 
 ```python
